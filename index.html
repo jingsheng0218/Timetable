@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="zh-MY">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>USM MD Phase 1: 考试突击指挥中心</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Noto Sans SC', sans-serif; background-color: #F7F9FC; }
+        .chart-container { position: relative; width: 100%; height: 300px; }
+        .card { transition: all 0.3s ease; }
+        .card:hover { transform: translateY(-2px); box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1); }
+        .btn-active { background-color: #1A535C; color: white; }
+        /* Chart Container Specifics */
+        .chart-wrapper {
+            position: relative;
+            width: 100%;
+            max-width: 600px;
+            margin: 0 auto;
+            height: 300px;
+            max-height: 400px;
+        }
+        /* Custom Pulse for Seconds */
+        @keyframes urgentPulse {
+            0%, 100% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.05); opacity: 0.9; }
+        }
+        .urgent-pulse {
+            animation: urgentPulse 1s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+        }
+    </style>
+    <!-- Chosen Palette: Energetic & Playful -->
+    <!-- Palette Hex: #FF6B6B (Red/Urgent), #4ECDC4 (Teal/Active), #FFE66D (Yellow/Warning), #1A535C (Dark/Text), #F7FFF7 (Light BG) -->
+    <!-- Application Structure Plan: 
+         1. Header & Countdown: Added SECONDS with animation for urgency.
+         2. Strategic Dashboard: Two charts. One for "Weightage/Effort Allocation" (Retake vs New) and one for "Phased Timeline" (Study flow).
+         3. Interactive Study Modules: 3 Phases (Foundation, Integration, Sprint). Clicking a phase reveals detailed topics from the syllabus (GMT101-109).
+         4. Daily Routine: A visual "Sandwich Method" guide for daily time management.
+    -->
+    <!-- Visualization & Content Choices:
+         1. Doughnut Chart: Goal: Inform/Organize. Shows the split of study time needed per subject category. High contrast colors for emphasis.
+         2. Stacked Bar Chart: Goal: Change/Plan. Shows how the focus shifts across the 3 Phases (Weeks 1-10).
+         3. Dynamic Text Cards: Goal: Inform. Detailed breakdown of subjects and topics derived from the USM Guidebook context.
+         4. NO SVG/Mermaid.
+    -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+</head>
+<body class="text-[#1A535C]">
+
+    <!-- Navbar -->
+    <nav class="bg-[#1A535C] text-white p-4 shadow-lg sticky top-0 z-50">
+        <div class="container mx-auto flex justify-between items-center">
+            <h1 class="text-xl md:text-2xl font-bold tracking-tight">USM MD 备考指挥中心</h1>
+            <div class="text-sm font-light">目标: 09.02.2026</div>
+        </div>
+    </nav>
+
+    <div class="container mx-auto p-4 md:p-8 space-y-8">
+
+        <!-- Section 1: Introduction & Context -->
+        <div class="bg-white rounded-xl p-6 shadow-md border-l-8 border-[#FF6B6B]">
+            <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-4">
+                <div>
+                    <h2 class="text-2xl font-bold mb-2">当前状态分析</h2>
+                    <p class="text-gray-600">
+                        距离考试还有 <span id="daysLeft" class="font-bold text-[#FF6B6B] text-xl">--</span> 天。
+                        你需要同时兼顾 <strong>2门重修基础课</strong> 和 <strong>3门系统课</strong>。
+                        这是一场与时间的赛跑！
+                    </p>
+                </div>
+            </div>
+            
+            <!-- Countdown Timer with Seconds -->
+            <div id="countdown-timer" class="flex flex-wrap gap-4 justify-center md:justify-start mt-4">
+                <div class="bg-[#FF6B6B] text-white p-4 rounded-lg text-center min-w-[90px] shadow-sm">
+                    <span class="block text-3xl font-bold" id="cd-days">0</span>
+                    <span class="text-xs uppercase tracking-wider">天 (Days)</span>
+                </div>
+                <div class="bg-[#4ECDC4] text-white p-4 rounded-lg text-center min-w-[90px] shadow-sm">
+                    <span class="block text-3xl font-bold" id="cd-hours">0</span>
+                    <span class="text-xs uppercase tracking-wider">时 (Hrs)</span>
+                </div>
+                <div class="bg-[#FFE66D] text-[#1A535C] p-4 rounded-lg text-center min-w-[90px] shadow-sm">
+                    <span class="block text-3xl font-bold" id="cd-mins">0</span>
+                    <span class="text-xs uppercase tracking-wider">分 (Mins)</span>
+                </div>
+                <!-- Seconds Block with Pulse Animation -->
+                <div class="bg-[#1A535C] text-white p-4 rounded-lg text-center min-w-[90px] shadow-lg urgent-pulse ring-2 ring-red-400 ring-offset-2">
+                    <span class="block text-3xl font-bold" id="cd-secs">0</span>
+                    <span class="text-xs uppercase tracking-wider text-red-200">秒 (Secs)</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Section 2: Strategic Visualizations -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+            <!-- Chart 1: Effort Allocation -->
+            <div class="bg-white rounded-xl p-6 shadow-md card">
+                <h3 class="text-lg font-bold mb-4 flex items-center">
+                    <span class="w-3 h-3 rounded-full bg-[#FF6B6B] mr-2"></span>
+                    精力分配策略 (Effort Allocation)
+                </h3>
+                <p class="text-sm text-gray-500 mb-4">重修科目是你一切系统课的基础，必须占据主要精力。</p>
+                <div class="chart-wrapper">
+                    <canvas id="effortChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Chart 2: Phased Timeline -->
+            <div class="bg-white rounded-xl p-6 shadow-md card">
+                <h3 class="text-lg font-bold mb-4 flex items-center">
+                    <span class="w-3 h-3 rounded-full bg-[#4ECDC4] mr-2"></span>
+                    10周复习阶段 (Phased Timeline)
+                </h3>
+                <p class="text-sm text-gray-500 mb-4">从基础补救到系统整合，最后冲刺。</p>
+                <div class="chart-wrapper">
+                    <canvas id="timelineChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Section 3: The Master Plan (Interactive) -->
+        <div class="bg-white rounded-xl shadow-md overflow-hidden">
+            <div class="bg-gray-100 p-4 border-b flex flex-wrap gap-2" id="phase-tabs">
+                <button onclick="switchPhase('phase1')" class="px-4 py-2 rounded-full font-bold transition-colors bg-[#1A535C] text-white" id="btn-phase1">第一阶段: 补地基 (Weeks 1-4)</button>
+                <button onclick="switchPhase('phase2')" class="px-4 py-2 rounded-full font-bold transition-colors bg-white text-gray-600 hover:bg-gray-200" id="btn-phase2">第二阶段: 攻系统 (Weeks 5-8)</button>
+                <button onclick="switchPhase('phase3')" class="px-4 py-2 rounded-full font-bold transition-colors bg-white text-gray-600 hover:bg-gray-200" id="btn-phase3">第三阶段: 模拟战 (Weeks 9-10)</button>
+            </div>
+
+            <div class="p-6 min-h-[300px]">
+                
+                <!-- Phase 1 Content -->
+                <div id="phase1" class="phase-content block animate-fade-in">
+                    <div class="flex items-center mb-4">
+                        <span class="text-3xl mr-3">🏗️</span>
+                        <div>
+                            <h3 class="text-xl font-bold">基础修复期 (Foundation Repair)</h3>
+                            <p class="text-sm text-gray-500">重点：GMT101, GMT104, GMT108 (追赶进度)</p>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div class="border-l-4 border-[#FF6B6B] pl-4">
+                            <h4 class="font-bold text-[#FF6B6B]">GMT104 (Micro/Immuno/Path) - 核心重点</h4>
+                            <ul class="list-disc list-inside text-sm space-y-2 mt-2">
+                                <li><strong>General Pathology:</strong> Cell injury, Inflammation (Acute vs Chronic), Neoplasia. 这是所有 System 考题的根源。</li>
+                                <li><strong>Immunology:</strong> Hypersensitivity reactions (Type I-IV). 必考题。</li>
+                                <li><strong>Microbiology:</strong> 重点看 General Bacteriology (Gram stain, Culture methods)。</li>
+                            </ul>
+                        </div>
+                        <div class="border-l-4 border-[#4ECDC4] pl-4">
+                            <h4 class="font-bold text-[#4ECDC4]">GMT108 (Gastrointestinal) - 追赶进度</h4>
+                            <ul class="list-disc list-inside text-sm space-y-2 mt-2">
+                                <li><strong>整合复习:</strong> 复习 GI Tract Histology 时，直接拿出 <strong>GMT101 (Cell/Tissue)</strong> 的上皮组织部分一起看。</li>
+                                <li><strong>GI Pathology:</strong> Gastritis, Peptic Ulcer, IBD. 结合 GMT104 的炎症机制复习。</li>
+                                <li><strong>进度控制:</strong> 每天必须看 2 个 Lecture 的录像/笔记，确保在一周内追平 3/5 的进度。</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Phase 2 Content -->
+                <div id="phase2" class="phase-content hidden">
+                    <div class="flex items-center mb-4">
+                        <span class="text-3xl mr-3">⚙️</span>
+                        <div>
+                            <h3 class="text-xl font-bold">系统整合期 (System Integration)</h3>
+                            <p class="text-sm text-gray-500">重点：GMT109 (新课), GMT107 (复习), 跨科联系</p>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div class="border-l-4 border-[#FFE66D] pl-4">
+                            <h4 class="font-bold text-[#FFE66D]">GMT109 (Genitourinary) - 攻坚战</h4>
+                            <ul class="list-disc list-inside text-sm space-y-2 mt-2">
+                                <li><strong>Renal Physiology:</strong> GFR, Clearance, RAAS system. 这里的生理学非常难，不要拖延，当天学当天懂。</li>
+                                <li><strong>Renal Path:</strong> Nephrotic vs Nephritic syndrome. 结合 GMT104 的免疫复合物沉积 (Immune complex deposition) 复习。</li>
+                            </ul>
+                        </div>
+                        <div class="border-l-4 border-[#1A535C] pl-4">
+                            <h4 class="font-bold text-[#1A535C]">GMT107 (Cardiovascular) - 保温</h4>
+                            <ul class="list-disc list-inside text-sm space-y-2 mt-2">
+                                <li>你已经上完这门课，现在主要任务是<strong>刷题 (PBQ/OBA)</strong>。</li>
+                                <li><strong>重点复习:</strong> Cardiac Output regulation, Hypertension drugs, Heart Failure mechanisms.</li>
+                                <li>每周安排 2 个晚上做 CVD 的 Past Year Question。</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Phase 3 Content -->
+                <div id="phase3" class="phase-content hidden">
+                    <div class="flex items-center mb-4">
+                        <span class="text-3xl mr-3">🚀</span>
+                        <div>
+                            <h3 class="text-xl font-bold">考前冲刺期 (Exam Sprint)</h3>
+                            <p class="text-sm text-gray-500">重点：Past Years, PBQ 技巧, 记忆背诵</p>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div class="border-l-4 border-[#FF6B6B] pl-4">
+                            <h4 class="font-bold text-[#FF6B6B]">考试技巧 (Assessment Focus)</h4>
+                            <ul class="list-disc list-inside text-sm space-y-2 mt-2">
+                                <li><strong>PBQ (Problem Based Questions):</strong> 练习将临床症状 (Clinical Scenario) 映射回基础科学 (Basic Science)。例如：胸痛 -> 解剖结构 -> 病理生理。</li>
+                                <li><strong>OBA (One Best Answer):</strong> 刷 USM 的题库或类似 USMLE Step 1 的基础题。</li>
+                            </ul>
+                        </div>
+                        <div class="border-l-4 border-[#4ECDC4] pl-4">
+                            <h4 class="font-bold text-[#4ECDC4]">GMT101/104 记忆强化</h4>
+                            <ul class="list-disc list-inside text-sm space-y-2 mt-2">
+                                <li>这两门课有很多死记硬背的内容 (比如微生物分类、组织染色特点)。</li>
+                                <li><strong>Anki/Flashcards:</strong> 这是最后两周的神器。每天早晚各刷 50 张卡片。</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- Section 4: Daily Routine (Sandwich Method) -->
+        <div class="bg-white rounded-xl p-6 shadow-md mt-8">
+            <h3 class="text-xl font-bold mb-6 text-center">每日黄金复习作息 (The Sandwich Method)</h3>
+            <p class="text-center text-sm text-gray-500 mb-8">避免大脑疲劳，将不同难度的科目穿插进行。</p>
+            
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <!-- Morning -->
+                <div class="bg-red-50 p-6 rounded-xl text-center border-t-4 border-[#FF6B6B]">
+                    <div class="text-3xl mb-2">🧠</div>
+                    <h4 class="font-bold text-[#1A535C]">早晨 (8:00 - 12:00)</h4>
+                    <p class="text-xs font-bold text-[#FF6B6B] uppercase mb-2">High Focus / New Concept</p>
+                    <p class="text-sm text-gray-700">
+                        <strong>攻克难点:</strong> 学习 <span class="font-bold">GMT109 (GU)</span> 的新课，或者 <span class="font-bold">GMT104</span> 的复杂机理。
+                    </p>
+                    <p class="text-xs text-gray-500 mt-2">这个时候大脑最清醒，适合啃硬骨头。</p>
+                </div>
+
+                <!-- Afternoon -->
+                <div class="bg-teal-50 p-6 rounded-xl text-center border-t-4 border-[#4ECDC4]">
+                    <div class="text-3xl mb-2">📝</div>
+                    <h4 class="font-bold text-[#1A535C]">下午 (14:00 - 18:00)</h4>
+                    <p class="text-xs font-bold text-[#4ECDC4] uppercase mb-2">Integration / Lectures</p>
+                    <p class="text-sm text-gray-700">
+                        <strong>追赶进度:</strong> 观看 <span class="font-bold">GMT108 (GI)</span> 的讲座录像，整理笔记，绘制流程图。
+                    </p>
+                    <p class="text-xs text-gray-500 mt-2">适合做输入型的学习，整理逻辑。</p>
+                </div>
+
+                <!-- Evening -->
+                <div class="bg-yellow-50 p-6 rounded-xl text-center border-t-4 border-[#FFE66D]">
+                    <div class="text-3xl mb-2">🔄</div>
+                    <h4 class="font-bold text-[#1A535C]">晚上 (20:00 - 22:00)</h4>
+                    <p class="text-xs font-bold text-[#FFE66D] uppercase mb-2">Recall / Practice</p>
+                    <p class="text-sm text-gray-700">
+                        <strong>刷题与回顾:</strong> 做 <span class="font-bold">GMT107</span> 的习题，或者刷 <span class="font-bold">GMT101</span> 的组织学切片图。
+                    </p>
+                    <p class="text-xs text-gray-500 mt-2">不要在晚上学新东西，只做输出和记忆。</p>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // --- 1. State Management ---
+        const examDate = new Date("2026-02-09T08:00:00").getTime();
+
+        // --- 2. Interaction Handling (Countdown) ---
+        function updateCountdown() {
+            const now = new Date().getTime();
+            const distance = examDate - now;
+
+            const days = Math.floor(distance / (1000 * 60 * 60 * 24));
+            const hours = Math.floor((distance % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+            const minutes = Math.floor((distance % (1000 * 60 * 60)) / (1000 * 60));
+            const seconds = Math.floor((distance % (1000 * 60)) / 1000); // Added Seconds
+
+            document.getElementById("cd-days").innerText = days;
+            document.getElementById("daysLeft").innerText = days;
+            document.getElementById("cd-hours").innerText = hours < 10 ? "0" + hours : hours;
+            document.getElementById("cd-mins").innerText = minutes < 10 ? "0" + minutes : minutes;
+            document.getElementById("cd-secs").innerText = seconds < 10 ? "0" + seconds : seconds; // Update Seconds
+
+            if (distance < 0) {
+                document.getElementById("countdown-timer").innerHTML = "<div class='text-2xl font-bold text-red-600'>EXAM DAY!</div>";
+            }
+        }
+        setInterval(updateCountdown, 1000);
+        updateCountdown();
+
+        // --- 3. Interaction Handling (Tabs) ---
+        function switchPhase(phaseId) {
+            // Hide all phases
+            document.querySelectorAll('.phase-content').forEach(el => {
+                el.classList.add('hidden');
+                el.classList.remove('block', 'animate-fade-in');
+            });
+            // Show selected phase
+            const selected = document.getElementById(phaseId);
+            selected.classList.remove('hidden');
+            selected.classList.add('block', 'animate-fade-in');
+
+            // Update buttons
+            ['phase1', 'phase2', 'phase3'].forEach(id => {
+                const btn = document.getElementById('btn-' + id);
+                if (id === phaseId) {
+                    btn.classList.remove('bg-white', 'text-gray-600', 'hover:bg-gray-200');
+                    btn.classList.add('bg-[#1A535C]', 'text-white');
+                } else {
+                    btn.classList.add('bg-white', 'text-gray-600', 'hover:bg-gray-200');
+                    btn.classList.remove('bg-[#1A535C]', 'text-white');
+                }
+            });
+        }
+
+        // --- 4. Visualizations (Chart.js) ---
+        
+        // Helper for wrapping text
+        function splitLabel(label) {
+            return label.length > 16 ? label.split(' ') : label;
+        }
+
+        // Chart 1: Effort Allocation (Doughnut)
+        const ctxEffort = document.getElementById('effortChart').getContext('2d');
+        new Chart(ctxEffort, {
+            type: 'doughnut',
+            data: {
+                labels: [
+                    ['GMT101/104', '(Retake & Foundation)'], 
+                    ['GMT109', '(New & Hard)'], 
+                    ['GMT108', '(Ongoing Catch-up)'], 
+                    ['GMT107', '(Maintenance)']
+                ],
+                datasets: [{
+                    data: [40, 25, 25, 10], // Allocation percentage
+                    backgroundColor: ['#FF6B6B', '#1A535C', '#4ECDC4', '#FFE66D'],
+                    borderWidth: 0
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { position: 'right', labels: { boxWidth: 15 } },
+                    tooltip: {
+                        callbacks: {
+                            title: function(tooltipItems) {
+                                const item = tooltipItems[0];
+                                let label = item.chart.data.labels[item.dataIndex];
+                                return Array.isArray(label) ? label.join(' ') : label;
+                            },
+                            label: function(context) {
+                                return ` ${context.raw}% 推荐精力投入`;
+                            }
+                        }
+                    }
+                }
+            }
+        });
+
+        // Chart 2: Phased Timeline (Stacked Bar)
+        // Represents intensity of each subject category over the 3 phases
+        const ctxTimeline = document.getElementById('timelineChart').getContext('2d');
+        new Chart(ctxTimeline, {
+            type: 'bar',
+            data: {
+                labels: ['Phase 1 (Wk 1-4)', 'Phase 2 (Wk 5-8)', 'Phase 3 (Wk 9-10)'],
+                datasets: [
+                    {
+                        label: '基础 (101/104)',
+                        data: [60, 30, 20], // High initially, then maintenance
+                        backgroundColor: '#FF6B6B',
+                        barPercentage: 0.6
+                    },
+                    {
+                        label: '系统 (108/109)',
+                        data: [40, 60, 30], // Increases in middle phase
+                        backgroundColor: '#1A535C',
+                        barPercentage: 0.6
+                    },
+                    {
+                        label: '复习/刷题 (107/All)',
+                        data: [0, 10, 50], // Peaks at the end
+                        backgroundColor: '#FFE66D',
+                        barPercentage: 0.6
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    x: { stacked: true },
+                    y: { 
+                        stacked: true, 
+                        beginAtZero: true,
+                        max: 100,
+                        title: { display: true, text: '学习强度占比 (%)' }
+                    }
+                },
+                plugins: {
+                    tooltip: {
+                        callbacks: {
+                            title: function(tooltipItems) {
+                                const item = tooltipItems[0];
+                                return item.chart.data.labels[item.dataIndex];
+                            }
+                        }
+                    }
+                }
+            }
+        });
+
+    </script>
+</body>
+</html>
